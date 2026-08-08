@@ -48,7 +48,11 @@ import { DatabaseModule } from "./database/database.module";
         }),
         AuthModule
     ],
-    controllers:[ShortenController, HealthController],
+    // HealthController must come before ShortenController: its GET ':shortUrl'
+    // is a single-segment catch-all, and Nest/Express match routes in
+    // registration order (not by specificity) - registered the other way
+    // around, a request to /health would be swallowed by :shortUrl first.
+    controllers:[HealthController, ShortenController],
     providers:[
         ShortenService,
         ZookeeperClientService,

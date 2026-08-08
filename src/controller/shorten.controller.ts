@@ -3,14 +3,14 @@ import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { ShortenDto } from "../dto/shorten.dto";
 import { ShortenService } from "../services/shorten.service";
 
-@Controller('/v1')
+@Controller()
 export class ShortenController{
     constructor(
         private readonly iShortenService: ShortenService
     ){}
 
     @UseGuards(JwtAuthGuard)
-    @Post('shorten')
+    @Post('v1/shorten')
     async shorten(@Body() dto: ShortenDto, @Req() req:any){
         const userId = req.user.id
         return await this.iShortenService.generateShortLink(dto, userId);
