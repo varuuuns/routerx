@@ -1,0 +1,92 @@
+services:
+  app:
+    build: .
+    container_name: routerx-app
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      TRUST_PROXY: "1"
+      JWT_SECRET: ${JWT_SECRET}
+      HYPERDX_API_KEY: ${HYPERDX_API_KEY:-}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: redis://redis:6379
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_DC: datacenter1
+      ZOOKEEPER_URL: zookeeper:2181
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: routerx_analytics
+    depends_on:
+      - redis
+      - cassandra
+      - clickhouse
+      - zookeeper
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: routerx-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  zookeeper:
+    image: zookeeper:3.9
+    container_name: routerx-zookeeper
+    restart: unless-stopped
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_PORT: 2181
+    volumes:
+      - zookeeper_data:/data
+      - zookeeper_datalog:/datalog
+
+  redis:
+    image: redis/redis-stack-server:latest
+    container_name: routerx-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+  cassandra:
+    image: cassandra:4.1
+    container_name: routerx-cassandra
+    restart: unless-stopped
+    environment:
+      CASSANDRA_CLUSTER_NAME: "RouterX Cluster"
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3
+    container_name: routerx-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: routerx_analytics
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+
+volumes:
+  zookeeper_data:
+  zookeeper_datalog:
+  redis_data:
+  cassandra_data:
+  clickhouse_data:
+  caddy_data:
+  caddy_config:
