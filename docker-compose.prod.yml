@@ -25,7 +25,13 @@ services:
       - zookeeper
 
   caddy:
-    image: caddy:2-alpine
+    # Built from the sibling routerx_fe repo - that image IS Caddy, with the
+    # frontend's static build baked in and its own Caddyfile that routes
+    # /v1/* + /health to this backend and everything else to the SPA or the
+    # short-link redirect fallback. Clone routerx_fe next to this repo
+    # (../routerx_fe relative to this compose file) before running this.
+    build:
+      context: ../routerx_fe
     container_name: routerx-caddy
     restart: unless-stopped
     ports:
@@ -34,7 +40,6 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

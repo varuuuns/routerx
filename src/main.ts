@@ -26,6 +26,14 @@ async function bootstrap(){
         app.set('trust proxy', process.env.TRUST_PROXY);
     }
 
+    // The deployed frontend is served from the same origin (Caddy), so it never
+    // needs CORS - this is purely so `npm run dev` on the frontend (a different
+    // origin/port) can still talk to this API during local development.
+    const corsOrigins = process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) ?? [
+        'http://localhost:5173',
+    ];
+    app.enableCors({ origin: corsOrigins });
+
     // Enable global validation so our DTOs actually work
     app.useGlobalPipes(new ValidationPipe({
         whitelist: true, // Strips away properties that don't have decorators in the DTO
