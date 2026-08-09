@@ -20,7 +20,10 @@ import { DatabaseModule } from "./database/database.module";
             isGlobal: true,
         }),
         ThrottlerModule.forRoot({
-            throttlers: [{ limit: 20, ttl: 60000 }],
+            throttlers: [{
+                limit: Number(process.env.THROTTLE_LIMIT) || 20,
+                ttl: Number(process.env.THROTTLE_TTL_MS) || 60000,
+            }],
         }),
         DatabaseModule,
         CacheModule.registerAsync({
