@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, ConflictException, Inject, Logger, forwardRef, OnModuleDestroy } from "@nestjs/common";
 import { ShortenDto } from "../dto/shorten.dto";
 import { base10ToBase62 } from "../utils/base62Converter";
+import { obfuscateCounter } from "../utils/aliasCipher";
 import { ZookeeperClientService } from "./zookeeper-client.service";
 import { AnalyticsService } from "./analytics.service";
 import { CassandraService } from "./cassandra.service";
@@ -18,11 +19,9 @@ export interface UrlMapping {
 
 @Injectable()
 export class ShortenService implements OnModuleDestroy {
-    private readonly m = 1000000;
-    private readonly a = 401;
-    private readonly c = 123457;
     private readonly logger = new Logger(ShortenService.name);
-    
+    private readonly aliasCipherKey: string;
+
     // We instantiate a direct redis client here to use RedisBloom functions
     // which aren't fully exposed via cache-manager.
     private redisClient: RedisClientType;
@@ -34,6 +33,11 @@ export class ShortenService implements OnModuleDestroy {
         private readonly cassandraService: CassandraService,
         @Inject(CACHE_MANAGER) private cacheManager: Cache
     ) {
+        if (!process.env.ALIAS_CIPHER_KEY) {
+            throw new Error("ALIAS_CIPHER_KEY environment variable must be set");
+        }
+        this.aliasCipherKey = process.env.ALIAS_CIPHER_KEY;
+
         this.redisClient = createClient({
             url: process.env.REDIS_URL || 'redis://localhost:6379'
         });
@@ -60,12 +64,9 @@ export class ShortenService implements OnModuleDestroy {
 
         if (!shortAlias) {
             const sequentialId = await this.zookeeperClient.getNextId();
-            const rangeBase = Math.floor(sequentialId / this.m) * this.m;
-            const counterInRange = sequentialId % this.m;
-            const permutedOffset = (this.a * counterInRange + this.c) % this.m;
-            const finalId = rangeBase + permutedOffset;
-            
-            shortAlias = base10ToBase62(finalId);
+            const obfuscatedId = obfuscateCounter(sequentialId, this.aliasCipherKey);
+
+            shortAlias = base10ToBase62(obfuscatedId);
         }
 
         const createdAt = new Date();
