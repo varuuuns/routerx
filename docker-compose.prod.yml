@@ -6,6 +6,11 @@ services:
     environment:
       PORT: 3000
       TRUST_PROXY: "1"
+      # Node's libuv threadpool (used by bcrypt's native hashing, among other
+      # things) defaults to 4 threads regardless of CPU count. Under concurrent
+      # auth load that becomes the bottleneck - not the CPU itself, not
+      # Cassandra, just an unrelated runtime default nobody tunes by default.
+      UV_THREADPOOL_SIZE: "16"
       THROTTLE_LIMIT: ${THROTTLE_LIMIT:-20}
       THROTTLE_TTL_MS: ${THROTTLE_TTL_MS:-60000}
       JWT_SECRET: ${JWT_SECRET}
